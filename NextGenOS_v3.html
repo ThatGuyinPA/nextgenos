@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>NextGen Appliance Pros — NextGenOS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1a3a4a;--navy-light:#234d62;
+  --gold:#c8a96e;--gold-light:#f5ecd8;
+  --teal:#0f6e56;--teal-light:#e1f5ee;
+  --amber:#ba7517;--amber-light:#faeeda;
+  --red-d:#a32d2d;--red-light:#fcebeb;
+  --blue-d:#185fa5;--blue-light:#e6f1fb;
+  --purple-d:#534ab7;--purple-light:#eeedfe;
+  --surface-0:#f7f8fa;--surface-1:#f0f2f5;--surface-2:#ffffff;
+  --border:#e2e6ea;--border-strong:#c8cdd4;
+  --text-primary:#1a2332;--text-secondary:#4a5568;--text-muted:#8a96a3;
+  --radius:8px;
+}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--surface-0);color:var(--text-primary);min-height:100vh}
+
+/* LOGIN */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--navy);padding:20px}
+.login-box{background:white;border-radius:16px;padding:40px;width:min(400px,100%);box-shadow:0 20px 60px rgba(0,0,0,0.3)}
+.login-logo{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.login-icon{width:44px;height:44px;background:var(--gold);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px}
+.login-title{font-size:22px;font-weight:700;color:var(--navy)}
+.login-sub{font-size:13px;color:var(--text-muted);margin-bottom:28px}
+.login-label{display:block;font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:5px;text-transform:uppercase;letter-spacing:0.05em}
+.login-input{width:100%;padding:10px 12px;border-radius:8px;border:1.5px solid var(--border);font-size:14px;font-family:inherit;margin-bottom:14px;color:var(--text-primary);transition:border 0.15s}
+.login-input:focus{outline:none;border-color:var(--navy)}
+.login-btn{width:100%;padding:12px;background:var(--navy);color:white;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:background 0.15s}
+.login-btn:hover{background:var(--navy-light)}
+.login-err{color:var(--red-d);font-size:12px;margin-top:8px;text-align:center}
+.login-note{font-size:11px;color:var(--text-muted);text-align:center;margin-top:16px}
+
+/* APP SHELL */
+.app-wrap{display:none;flex-direction:column;min-height:100vh}
+.topbar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--navy);position:sticky;top:0;z-index:40}
+.topbar-logo{display:flex;align-items:center;gap:8px}
+.topbar-icon{width:28px;height:28px;background:var(--gold);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--navy);font-size:15px;font-weight:700}
+.topbar-title{font-size:14px;font-weight:600;color:#fff;white-space:nowrap}
+.topbar-badge{font-size:10px;background:rgba(200,169,110,0.25);color:var(--gold);border-radius:999px;padding:2px 8px;margin-left:2px}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.sync-indicator{font-size:11px;color:rgba(255,255,255,0.5);display:flex;align-items:center;gap:4px}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#4ade80}
+.sync-dot.syncing{background:var(--gold);animation:pulse 1s infinite}
+.sync-dot.error{background:#f87171}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.logout-btn{background:rgba(255,255,255,0.1);border:none;color:rgba(255,255,255,0.7);padding:5px 10px;border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit}
+.logout-btn:hover{background:rgba(255,255,255,0.18);color:#fff}
+
+.nav{display:flex;gap:2px}
+.nav-btn{background:none;border:none;padding:6px 11px;border-radius:6px;font-size:12px;cursor:pointer;color:rgba(255,255,255,0.6);font-family:inherit;transition:background 0.15s;white-space:nowrap}
+.nav-btn.active{background:rgba(255,255,255,0.14);color:#fff}
+.nav-btn:hover:not(.active){background:rgba(255,255,255,0.07);color:rgba(255,255,255,0.9)}
+
+.content{padding:14px;flex:1}
+.hidden{display:none!important}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:14px}
+.kpi-card{border-radius:10px;padding:11px 13px;border:0.5px solid transparent}
+.kpi-card.blue{background:var(--blue-light);border-color:#b5d4f4}
+.kpi-card.teal{background:var(--teal-light);border-color:#9fe1cb}
+.kpi-card.amber{background:var(--amber-light);border-color:#fac775}
+.kpi-card.purple{background:var(--purple-light);border-color:#afa9ec}
+.kpi-card.red{background:var(--red-light);border-color:#f7c1c1}
+.kpi-card.navy{background:#e8eef2;border-color:#b0c4cf}
+.kpi-label{font-size:11px;font-weight:600;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.05em}
+.kpi-card.blue .kpi-label{color:var(--blue-d)}
+.kpi-card.teal .kpi-label{color:var(--teal)}
+.kpi-card.amber .kpi-label{color:var(--amber)}
+.kpi-card.purple .kpi-label{color:var(--purple-d)}
+.kpi-card.red .kpi-label{color:var(--red-d)}
+.kpi-card.navy .kpi-label{color:var(--navy)}
+.kpi-val{font-size:22px;font-weight:600;color:var(--text-primary)}
+.kpi-sub{font-size:11px;color:var(--text-secondary);margin-top:1px}
+
+/* TABLES / ROWS */
+.section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.section-title{font-size:14px;font-weight:600;color:var(--navy)}
+.table-wrap{background:var(--surface-2);border:0.5px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:14px}
+.row-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:0.5px solid var(--border);transition:background 0.1s}
+.row-item:last-child{border-bottom:none}
+.row-item:hover{background:var(--surface-1)}
+.row-main{flex:1;min-width:0}
+.row-title{font-size:13px;font-weight:500;color:var(--text-primary)}
+.row-sub{font-size:11px;color:var(--text-muted);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-meta{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.row-actions{display:flex;gap:5px;flex-shrink:0}
+
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--blue-light);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--blue-d);flex-shrink:0}
+
+/* BADGES */
+.badge{display:inline-block;font-size:10px;padding:2px 7px;border-radius:999px;font-weight:600;white-space:nowrap}
+.badge-new{background:var(--blue-light);color:var(--blue-d)}
+.badge-inprogress{background:var(--amber-light);color:var(--amber)}
+.badge-ready{background:var(--teal-light);color:var(--teal)}
+.badge-waiting{background:var(--red-light);color:var(--red-d)}
+.badge-done{background:#eaf3de;color:#3b6d11}
+.badge-paid{background:var(--teal-light);color:var(--teal)}
+.badge-deposit{background:var(--amber-light);color:var(--amber)}
+.badge-unpaid{background:var(--red-light);color:var(--red-d)}
+
+/* BUTTONS */
+.btn{background:none;border:0.5px solid var(--border-strong);border-radius:var(--radius);padding:6px 13px;font-size:12px;cursor:pointer;color:var(--text-primary);font-family:inherit;display:inline-flex;align-items:center;gap:5px;transition:background 0.12s}
+.btn:hover{background:var(--surface-1)}
+.btn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.primary:hover{background:var(--navy-light)}
+.btn.danger{background:var(--red-d);color:#fff;border-color:var(--red-d)}
+.edit-btn{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:4px 9px;border-radius:6px;border:0.5px solid #b5d4f4;background:var(--blue-light);color:var(--blue-d);cursor:pointer;font-family:inherit}
+.edit-btn:hover{background:#b5d4f4}
+.del-btn{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:4px 9px;border-radius:6px;border:0.5px solid #f7c1c1;background:var(--red-light);color:var(--red-d);cursor:pointer;font-family:inherit}
+.del-btn:hover{background:#f7c1c1}
+
+/* INVENTORY */
+.inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:8px}
+.inv-card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:10px;padding:12px}
+.inv-card.low{border-color:#f09595;background:var(--red-light)}
+.inv-name{font-size:12px;font-weight:600;margin-bottom:4px}
+.inv-qty{font-size:22px;font-weight:600;margin-bottom:1px}
+.inv-cost{font-size:11px;color:var(--text-muted);margin-bottom:6px}
+.low-tag{font-size:10px;color:var(--red-d);background:#f7c1c1;padding:1px 6px;border-radius:999px;display:inline-block;margin-bottom:6px}
+.inv-actions{display:flex;gap:5px;margin-top:6px;border-top:0.5px solid var(--border);padding-top:8px}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:100;align-items:center;justify-content:center;padding:16px}
+.modal-overlay.open{display:flex}
+.modal{background:white;border-radius:12px;padding:20px;width:min(460px,100%);max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.25)}
+.modal h3{font-size:15px;font-weight:600;margin-bottom:16px;color:var(--navy)}
+.form-row{margin-bottom:11px}
+.form-row label{display:block;font-size:11px;color:var(--text-secondary);margin-bottom:3px;font-weight:600;text-transform:uppercase;letter-spacing:0.05em}
+.form-row input,.form-row select,.form-row textarea{width:100%;padding:8px 10px;border-radius:7px;border:1.5px solid var(--border);background:white;color:var(--text-primary);font-size:13px;font-family:inherit;transition:border 0.15s}
+.form-row input:focus,.form-row select:focus,.form-row textarea:focus{outline:none;border-color:var(--navy)}
+.form-row textarea{resize:vertical;min-height:55px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;border-top:0.5px solid var(--border);padding-top:14px}
+.help-bar{background:var(--gold-light);border:0.5px solid var(--gold);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:12px;color:#7a5a1a}
+
+/* LOADING */
+.loading-screen{position:fixed;inset:0;background:var(--navy);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:200;color:white}
+.loading-spinner{width:40px;height:40px;border:3px solid rgba(200,169,110,0.3);border-top-color:var(--gold);border-radius:50%;animation:spin 0.8s linear infinite;margin-bottom:16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:8px 18px;border-radius:999px;font-size:12px;opacity:0;transition:opacity 0.2s;pointer-events:none;white-space:nowrap;z-index:300;box-shadow:0 4px 20px rgba(0,0,0,0.3)}
+.toast.show{opacity:1}
+
+/* MOBILE */
+@media(max-width:600px){
+  .topbar{flex-wrap:wrap;gap:6px}
+  .nav{width:100%;overflow-x:auto;padding-bottom:2px}
+  .nav-btn{padding:5px 9px;font-size:11px}
+  .topbar-title{font-size:13px}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div class="loading-screen" id="loading-screen">
+  <div class="loading-spinner"></div>
+  <div style="font-size:14px;color:var(--gold);font-weight:600">NextGenOS</div>
+  <div style="font-size:12px;color:rgba(255,255,255,0.5);margin-top:4px">Connecting to database...</div>
+</div>
+
+<!-- LOGIN -->
+<div class="login-wrap hidden" id="login-wrap">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-icon">🔧</div>
+      <div>
+        <div class="login-title">NextGenOS</div>
+      </div>
+    </div>
+    <div class="login-sub">NextGen Appliance Pros — Shop Management</div>
+    <label class="login-label">Email</label>
+    <input class="login-input" id="login-email" type="email" placeholder="you@email.com">
+    <label class="login-label">Password</label>
+    <input class="login-input" id="login-pass" type="password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="login-btn" onclick="doLogin()">Sign in</button>
+    <div class="login-err hidden" id="login-err"></div>
+    <div class="login-note">🔒 Secured by Supabase — access from any device</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app-wrap hidden" id="app-wrap">
+  <div class="topbar">
+    <div class="topbar-logo">
+      <div class="topbar-icon">🔧</div>
+      <span class="topbar-title">NextGen Appliance Pros</span>
+      <span class="topbar-badge">NextGenOS v3</span>
+    </div>
+    <nav class="nav">
+      <button class="nav-btn active" onclick="showTab('dashboard')">📊 Dashboard</button>
+      <button class="nav-btn" onclick="showTab('workorders')">📋 Work Orders</button>
+      <button class="nav-btn" onclick="showTab('customers')">👥 Customers</button>
+      <button class="nav-btn" onclick="showTab('inventory')">📦 Inventory</button>
+    </nav>
+    <div class="topbar-right">
+      <div class="sync-indicator"><div class="sync-dot" id="sync-dot"></div><span id="sync-label">Live</span></div>
+      <button class="logout-btn" onclick="doLogout()">Sign out</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div id="tab-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi-card blue"><div class="kpi-label">Revenue Today</div><div class="kpi-val" id="kpi-today">$0</div><div class="kpi-sub">completed jobs</div></div>
+        <div class="kpi-card teal"><div class="kpi-label">Revenue This Week</div><div class="kpi-val" id="kpi-week">$0</div><div class="kpi-sub">last 7 days</div></div>
+        <div class="kpi-card amber"><div class="kpi-label">Avg Ticket</div><div class="kpi-val" id="kpi-avg">$0</div><div class="kpi-sub">per repair</div></div>
+        <div class="kpi-card navy"><div class="kpi-label">Open Orders</div><div class="kpi-val" id="kpi-open">0</div><div class="kpi-sub" id="kpi-wlbl">0 waiting on parts</div></div>
+        <div class="kpi-card teal"><div class="kpi-label">Ready for Pickup</div><div class="kpi-val" id="kpi-ready">0</div><div class="kpi-sub">call customers</div></div>
+        <div class="kpi-card purple"><div class="kpi-label">Completed (30d)</div><div class="kpi-val" id="kpi-done">0</div><div class="kpi-sub">repairs done</div></div>
+        <div class="kpi-card red"><div class="kpi-label">Low Stock</div><div class="kpi-val" id="kpi-low">0</div><div class="kpi-sub">parts to reorder</div></div>
+        <div class="kpi-card blue"><div class="kpi-label">Customers</div><div class="kpi-val" id="kpi-custs">0</div><div class="kpi-sub">in database</div></div>
+      </div>
+      <div class="section-hdr">
+        <div class="section-title">Recent Work Orders</div>
+        <button class="btn" onclick="showTab('workorders')">View all</button>
+      </div>
+      <div id="dash-list" class="table-wrap"></div>
+    </div>
+
+    <!-- WORK ORDERS -->
+    <div id="tab-workorders" class="hidden">
+      <div class="help-bar">💡 Use the blue <strong>Edit</strong> and red <strong>Delete</strong> buttons on each row to make changes.</div>
+      <div class="section-hdr">
+        <div class="section-title">Work Orders</div>
+        <button class="btn primary" onclick="openModal('wo-modal','new',null)">+ New Order</button>
+      </div>
+      <div class="table-wrap"><div id="wo-list"></div></div>
+    </div>
+
+    <!-- CUSTOMERS -->
+    <div id="tab-customers" class="hidden">
+      <div class="help-bar">💡 Use the blue <strong>Edit</strong> and red <strong>Delete</strong> buttons on each row to make changes.</div>
+      <div class="section-hdr">
+        <div class="section-title">Customers</div>
+        <button class="btn primary" onclick="openModal('cust-modal','new',null)">+ Add Customer</button>
+      </div>
+      <div class="table-wrap"><div id="cust-list"></div></div>
+    </div>
+
+    <!-- INVENTORY -->
+    <div id="tab-inventory" class="hidden">
+      <div class="help-bar">💡 Use the blue <strong>Edit</strong> and red <strong>Delete</strong> buttons on each part card to make changes.</div>
+      <div class="section-hdr">
+        <div class="section-title">Parts Inventory</div>
+        <button class="btn primary" onclick="openModal('part-modal','new',null)">+ Add Part</button>
+      </div>
+      <div class="inv-grid" id="inv-grid"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- WORK ORDER MODAL -->
+<div class="modal-overlay" id="wo-modal">
+  <div class="modal">
+    <h3 id="wo-modal-title">New Work Order</h3>
+    <input type="hidden" id="wo-eid">
+    <div class="form-row"><label>Customer name</label><input id="wo-cust" list="cdl" placeholder="Jane Smith"></div>
+    <datalist id="cdl"></datalist>
+    <div class="form-row"><label>Phone</label><input id="wo-phone" placeholder="555-555-5555"></div>
+    <div class="form-row"><label>Appliance / model</label><input id="wo-app" placeholder="KitchenAid Artisan 5KSM175"></div>
+    <div class="form-row"><label>Serial number</label><input id="wo-ser" placeholder="W1234567 (optional)"></div>
+    <div class="form-row"><label>Issue reported</label><textarea id="wo-issue" placeholder="Describe the problem..."></textarea></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="form-row"><label>Ticket ($)</label><input id="wo-ticket" type="number" placeholder="125"></div>
+      <div class="form-row"><label>Payment</label>
+        <select id="wo-paid"><option value="No">Unpaid</option><option value="Deposit">Deposit</option><option value="Full">Paid in full</option></select>
+      </div>
+    </div>
+    <div class="form-row"><label>Status</label>
+      <select id="wo-status"><option value="New">New</option><option value="In progress">In progress</option><option value="Waiting on parts">Waiting on parts</option><option value="Ready for pickup">Ready for pickup</option><option value="Completed">Completed</option></select>
+    </div>
+    <div class="form-row"><label>Notes</label><textarea id="wo-notes" placeholder="Internal notes..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('wo-modal')">Cancel</button>
+      <button class="btn primary" onclick="saveWO()">Save Order</button>
+    </div>
+  </div>
+</div>
+
+<!-- CUSTOMER MODAL -->
+<div class="modal-overlay" id="cust-modal">
+  <div class="modal">
+    <h3 id="cust-modal-title">Add Customer</h3>
+    <input type="hidden" id="c-eid">
+    <div class="form-row"><label>Full name</label><input id="c-name" placeholder="Jane Smith"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div class="form-row"><label>Phone</label><input id="c-phone" placeholder="555-555-5555"></div>
+      <div class="form-row"><label>Email</label><input id="c-email" placeholder="jane@email.com"></div>
+    </div>
+    <div class="form-row"><label>Address</label><input id="c-addr" placeholder="123 Main St, City, State"></div>
+    <div class="form-row"><label>Notes</label><textarea id="c-notes" placeholder="VIP, preferences, etc."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('cust-modal')">Cancel</button>
+      <button class="btn primary" onclick="saveCust()">Save Customer</button>
+    </div>
+  </div>
+</div>
+
+<!-- PART MODAL -->
+<div class="modal-overlay" id="part-modal">
+  <div class="modal">
+    <h3 id="part-modal-title">Add Part</h3>
+    <input type="hidden" id="p-eid">
+    <div class="form-row"><label>Part name</label><input id="p-name" placeholder="Carbon brush set"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+      <div class="form-row"><label>Qty in stock</label><input id="p-qty" type="number" placeholder="10"></div>
+      <div class="form-row"><label>Low stock at</label><input id="p-min" type="number" placeholder="3"></div>
+      <div class="form-row"><label>Unit cost ($)</label><input id="p-cost" type="number" placeholder="4.50"></div>
+    </div>
+    <div class="form-row"><label>Supplier</label><input id="p-sup" placeholder="KitchenAid Parts Direct"></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('part-modal')">Cancel</button>
+      <button class="btn primary" onclick="savePart()">Save Part</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal" style="max-width:320px">
+    <h3>⚠️ Confirm Delete</h3>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px" id="confirm-msg">Are you sure?</p>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal('confirm-modal')">Cancel</button>
+      <button class="btn danger" id="confirm-ok">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── SUPABASE CONFIG ──────────────────────────────────────────
+const SUPABASE_URL = 'https://rkymrcxsftxlossodvim.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJreW1yY3hzZnR4bG9zc29kdmltIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI5MzI2MDUsImV4cCI6MjA5ODUwODYwNX0.JSO0-Krbf1IQ59sR6vrUdeS4aUMouqwnnPjSljK-W3A';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// ── STATE ────────────────────────────────────────────────────
+var WO=[], CU=[], PA=[], woCtr=1001;
+
+// ── INIT ─────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', async function(){
+  const {data:{session}} = await sb.auth.getSession();
+  if(session){ showApp(); await loadAll(); }
+  else { showLogin(); }
+});
+
+sb.auth.onAuthStateChange(function(event, session){
+  if(event==='SIGNED_IN'){ showApp(); loadAll(); }
+  if(event==='SIGNED_OUT'){ showLogin(); }
+});
+
+function showLogin(){
+  document.getElementById('loading-screen').classList.add('hidden');
+  document.getElementById('login-wrap').classList.remove('hidden');
+  document.getElementById('app-wrap').classList.add('hidden');
+}
+function showApp(){
+  document.getElementById('loading-screen').classList.add('hidden');
+  document.getElementById('login-wrap').classList.add('hidden');
+  document.getElementById('app-wrap').style.display='flex';
+  document.getElementById('app-wrap').classList.remove('hidden');
+}
+
+async function doLogin(){
+  var email=document.getElementById('login-email').value.trim();
+  var pass=document.getElementById('login-pass').value;
+  var err=document.getElementById('login-err');
+  err.classList.add('hidden');
+  if(!email||!pass){err.textContent='Please enter email and password.';err.classList.remove('hidden');return;}
+  var {error}=await sb.auth.signInWithPassword({email,password:pass});
+  if(error){
+    // Try sign up first time
+    var {error:e2}=await sb.auth.signUp({email,password:pass});
+    if(e2){err.textContent=error.message;err.classList.remove('hidden');}
+  }
+}
+
+async function doLogout(){
+  await sb.auth.signOut();
+}
+
+// ── SYNC INDICATOR ───────────────────────────────────────────
+function setSyncing(state){
+  var dot=document.getElementById('sync-dot');
+  var lbl=document.getElementById('sync-label');
+  if(state==='syncing'){dot.className='sync-dot syncing';lbl.textContent='Saving...';}
+  else if(state==='ok'){dot.className='sync-dot';lbl.textContent='Live';}
+  else{dot.className='sync-dot error';lbl.textContent='Error';}
+}
+
+// ── LOAD DATA ────────────────────────────────────────────────
+async function loadAll(){
+  setSyncing('syncing');
+  try{
+    var [wRes,cRes,pRes]=await Promise.all([
+      sb.from('workorders').select('*').order('id',{ascending:false}),
+      sb.from('customers').select('*').order('name'),
+      sb.from('inventory').select('*').order('name')
+    ]);
+    WO=wRes.data||[];
+    CU=cRes.data||[];
+    PA=pRes.data||[];
+    if(WO.length>0) woCtr=Math.max(...WO.map(function(w){return w.id;}))+1;
+    setSyncing('ok');
+    renderDash();
+  }catch(e){setSyncing('error');toast('Failed to load data');}
+}
+
+// ── WORK ORDERS ──────────────────────────────────────────────
+async function saveWO(){
+  var cust=document.getElementById('wo-cust').value.trim();
+  var app=document.getElementById('wo-app').value.trim();
+  if(!cust||!app){toast('Customer and appliance required');return;}
+  var eid=document.getElementById('wo-eid').value;
+  var orig=eid?WO.find(function(w){return w.id==eid;}):null;
+  var obj={
+    id:eid?parseInt(eid):woCtr++,
+    cust:cust,phone:document.getElementById('wo-phone').value.trim(),
+    appliance:app,serial:document.getElementById('wo-ser').value.trim(),
+    issue:document.getElementById('wo-issue').value.trim(),
+    ticket:parseFloat(document.getElementById('wo-ticket').value)||0,
+    paid:document.getElementById('wo-paid').value,
+    status:document.getElementById('wo-status').value,
+    notes:document.getElementById('wo-notes').value.trim(),
+    dropoff:orig?orig.dropoff:new Date().toISOString().split('T')[0],
+    pickup:orig?orig.pickup:''
+  };
+  setSyncing('syncing');
+  var {error}=await sb.from('workorders').upsert(obj);
+  if(error){setSyncing('error');toast('Save failed: '+error.message);return;}
+  if(!CU.find(function(c){return c.name===cust;})){
+    var newC={id:Date.now(),name:cust,phone:obj.phone,email:'',addr:'',notes:''};
+    await sb.from('customers').upsert(newC);
+    CU.push(newC);
+  }
+  if(eid){var i=WO.findIndex(function(w){return w.id==eid;});if(i>-1)WO[i]=obj;}
+  else WO.unshift(obj);
+  setSyncing('ok');
+  closeModal('wo-modal');toast(eid?'Order updated ✓':'Order created ✓');
+  renderWO();renderDash();renderCusts();
+}
+
+async function delWO(id){
+  confirmDel('Delete work order #'+id+'?',async function(){
+    setSyncing('syncing');
+    await sb.from('workorders').delete().eq('id',id);
+    WO=WO.filter(function(w){return w.id!==id;});
+    setSyncing('ok');renderWO();renderDash();toast('Order deleted');
+  });
+}
+
+// ── CUSTOMERS ────────────────────────────────────────────────
+async function saveCust(){
+  var name=document.getElementById('c-name').value.trim();
+  if(!name){toast('Name required');return;}
+  var eid=document.getElementById('c-eid').value;
+  var obj={
+    id:eid?parseInt(eid):Date.now(),
+    name:name,phone:document.getElementById('c-phone').value.trim(),
+    email:document.getElementById('c-email').value.trim(),
+    addr:document.getElementById('c-addr').value.trim(),
+    notes:document.getElementById('c-notes').value.trim()
+  };
+  setSyncing('syncing');
+  var {error}=await sb.from('customers').upsert(obj);
+  if(error){setSyncing('error');toast('Save failed');return;}
+  if(eid){var i=CU.findIndex(function(c){return c.id==eid;});if(i>-1)CU[i]=obj;}
+  else CU.push(obj);
+  setSyncing('ok');closeModal('cust-modal');toast(eid?'Customer updated ✓':'Customer added ✓');
+  renderCusts();renderDash();
+}
+
+async function delCust(id){
+  confirmDel('Delete this customer?',async function(){
+    setSyncing('syncing');
+    await sb.from('customers').delete().eq('id',id);
+    CU=CU.filter(function(c){return c.id!==id;});
+    setSyncing('ok');renderCusts();renderDash();toast('Customer deleted');
+  });
+}
+
+// ── INVENTORY ────────────────────────────────────────────────
+async function savePart(){
+  var name=document.getElementById('p-name').value.trim();
+  if(!name){toast('Part name required');return;}
+  var eid=document.getElementById('p-eid').value;
+  var obj={
+    id:eid?parseInt(eid):Date.now(),
+    name:name,qty:parseInt(document.getElementById('p-qty').value)||0,
+    min:parseInt(document.getElementById('p-min').value)||2,
+    cost:parseFloat(document.getElementById('p-cost').value)||0,
+    supplier:document.getElementById('p-sup').value.trim()
+  };
+  setSyncing('syncing');
+  var {error}=await sb.from('inventory').upsert(obj);
+  if(error){setSyncing('error');toast('Save failed');return;}
+  if(eid){var i=PA.findIndex(function(p){return p.id==eid;});if(i>-1)PA[i]=obj;}
+  else PA.push(obj);
+  setSyncing('ok');closeModal('part-modal');toast(eid?'Part updated ✓':'Part added ✓');
+  renderInv();renderDash();
+}
+
+async function delPart(id){
+  confirmDel('Delete this part?',async function(){
+    setSyncing('syncing');
+    await sb.from('inventory').delete().eq('id',id);
+    PA=PA.filter(function(p){return p.id!==id;});
+    setSyncing('ok');renderInv();renderDash();toast('Part deleted');
+  });
+}
+
+// ── MODAL HELPERS ────────────────────────────────────────────
+function openModal(id,mode,data){
+  document.getElementById(id).classList.add('open');
+  if(id==='wo-modal'){
+    document.getElementById('wo-modal-title').textContent=mode==='edit'?'Edit Work Order':'New Work Order';
+    document.getElementById('wo-eid').value=data?data.id:'';
+    document.getElementById('wo-cust').value=data?data.cust:'';
+    document.getElementById('wo-phone').value=data?data.phone:'';
+    document.getElementById('wo-app').value=data?data.appliance:'';
+    document.getElementById('wo-ser').value=data?data.serial:'';
+    document.getElementById('wo-issue').value=data?data.issue:'';
+    document.getElementById('wo-ticket').value=data?data.ticket:'';
+    document.getElementById('wo-paid').value=data?data.paid:'No';
+    document.getElementById('wo-status').value=data?data.status:'New';
+    document.getElementById('wo-notes').value=data?data.notes||'':'';
+    document.getElementById('cdl').innerHTML=CU.map(function(c){return '<option value="'+c.name+'">';}).join('');
+  }
+  if(id==='cust-modal'){
+    document.getElementById('cust-modal-title').textContent=mode==='edit'?'Edit Customer':'Add Customer';
+    document.getElementById('c-eid').value=data?data.id:'';
+    document.getElementById('c-name').value=data?data.name:'';
+    document.getElementById('c-phone').value=data?data.phone:'';
+    document.getElementById('c-email').value=data?data.email:'';
+    document.getElementById('c-addr').value=data?data.addr:'';
+    document.getElementById('c-notes').value=data?data.notes:'';
+  }
+  if(id==='part-modal'){
+    document.getElementById('part-modal-title').textContent=mode==='edit'?'Edit Part':'Add Part';
+    document.getElementById('p-eid').value=data?data.id:'';
+    document.getElementById('p-name').value=data?data.name:'';
+    document.getElementById('p-qty').value=data?data.qty:'';
+    document.getElementById('p-min').value=data?data.min:'';
+    document.getElementById('p-cost').value=data?data.cost:'';
+    document.getElementById('p-sup').value=data?data.supplier:'';
+  }
+}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function confirmDel(msg,fn){
+  document.getElementById('confirm-msg').textContent=msg;
+  document.getElementById('confirm-ok').onclick=function(){fn();closeModal('confirm-modal');};
+  document.getElementById('confirm-modal').classList.add('open');
+}
+function editWO(id){openModal('wo-modal','edit',WO.find(function(w){return w.id===id;}));}
+function editCust(id){openModal('cust-modal','edit',CU.find(function(c){return c.id===id;}));}
+function editPart(id){openModal('part-modal','edit',PA.find(function(p){return p.id===id;}));}
+
+document.querySelectorAll('.modal-overlay').forEach(function(m){
+  m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('open');});
+});
+
+// ── RENDER ───────────────────────────────────────────────────
+function statusBadge(s){var m={'New':'badge-new','In progress':'badge-inprogress','Ready for pickup':'badge-ready','Waiting on parts':'badge-waiting','Completed':'badge-done'};return '<span class="badge '+(m[s]||'badge-new')+'">'+s+'</span>';}
+function paidBadge(p){if(p==='Full')return '<span class="badge badge-paid">Paid</span>';if(p==='Deposit')return '<span class="badge badge-deposit">Deposit</span>';return '<span class="badge badge-unpaid">Unpaid</span>';}
+function initials(n){return n.split(' ').map(function(x){return x[0];}).join('').toUpperCase().slice(0,2);}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
+
+function renderDash(){
+  var today=new Date().toISOString().split('T')[0];
+  var wa=new Date();wa.setDate(wa.getDate()-7);
+  var ma=new Date();ma.setDate(ma.getDate()-30);
+  var tr=0,wr=0,d30=0,tt=0,tc=0,oc=0,wp=0,rc=0;
+  WO.forEach(function(w){
+    if(w.status==='Completed'){
+      var pd=new Date(w.pickup||w.dropoff);
+      if((w.pickup||w.dropoff)===today)tr+=Number(w.ticket);
+      if(pd>=wa)wr+=Number(w.ticket);
+      if(pd>=ma)d30++;
+      tt+=Number(w.ticket);tc++;
+    }
+    if(w.status!=='Completed')oc++;
+    if(w.status==='Waiting on parts')wp++;
+    if(w.status==='Ready for pickup')rc++;
+  });
+  document.getElementById('kpi-today').textContent='$'+tr.toLocaleString();
+  document.getElementById('kpi-week').textContent='$'+wr.toLocaleString();
+  document.getElementById('kpi-avg').textContent='$'+(tc?Math.round(tt/tc):0);
+  document.getElementById('kpi-open').textContent=oc;
+  document.getElementById('kpi-wlbl').textContent=wp+' waiting on parts';
+  document.getElementById('kpi-ready').textContent=rc;
+  document.getElementById('kpi-done').textContent=d30;
+  document.getElementById('kpi-low').textContent=PA.filter(function(p){return p.qty<=p.min;}).length;
+  document.getElementById('kpi-custs').textContent=CU.length;
+  var recent=WO.slice(0,6);
+  document.getElementById('dash-list').innerHTML=recent.map(function(w){
+    return '<div class="row-item"><div class="row-main"><div class="row-title">'+w.cust+' — '+w.appliance+'</div><div class="row-sub">Drop-off: '+w.dropoff+' · $'+w.ticket+'</div></div><div class="row-meta">'+paidBadge(w.paid)+' '+statusBadge(w.status)+'</div></div>';
+  }).join('');
+}
+
+function renderWO(){
+  document.getElementById('wo-list').innerHTML=WO.map(function(w){
+    return '<div class="row-item"><div class="row-main"><div class="row-title" style="display:flex;align-items:center;gap:7px"><span style="font-size:10px;color:var(--text-muted)">#'+w.id+'</span> '+w.cust+' — '+w.appliance+'</div><div class="row-sub">'+w.dropoff+' · $'+w.ticket+' · '+w.issue+'</div></div><div class="row-meta">'+paidBadge(w.paid)+' '+statusBadge(w.status)+'</div><div class="row-actions"><button class="edit-btn" onclick="editWO('+w.id+')">✏️ Edit</button><button class="del-btn" onclick="delWO('+w.id+')">🗑 Delete</button></div></div>';
+  }).join('');
+}
+
+function renderCusts(){
+  var co={};WO.forEach(function(w){co[w.cust]=(co[w.cust]||0)+1;});
+  document.getElementById('cust-list').innerHTML=CU.map(function(c){
+    return '<div class="row-item"><div class="avatar">'+initials(c.name)+'</div><div class="row-main"><div class="row-title">'+c.name+'</div><div class="row-sub">'+[c.phone,c.email,c.addr].filter(Boolean).join(' · ')+'</div></div><div class="row-meta" style="font-size:11px;color:var(--text-secondary)">'+(co[c.name]||0)+' jobs</div><div class="row-actions"><button class="edit-btn" onclick="editCust('+c.id+')">✏️ Edit</button><button class="del-btn" onclick="delCust('+c.id+')">🗑 Delete</button></div></div>';
+  }).join('');
+}
+
+function renderInv(){
+  document.getElementById('inv-grid').innerHTML=PA.map(function(p){
+    var low=p.qty<=p.min;
+    return '<div class="inv-card'+(low?' low':'')+'"><div class="inv-name">'+p.name+'</div><div class="inv-qty">'+p.qty+'</div><div class="inv-cost">$'+Number(p.cost).toFixed(2)+'/unit'+(p.supplier?' · '+p.supplier:'')+'</div>'+(low?'<div class="low-tag">⚠️ Low stock</div>':'')+'<div class="inv-actions"><button class="edit-btn" style="flex:1;justify-content:center" onclick="editPart('+p.id+')">✏️ Edit</button><button class="del-btn" style="flex:1;justify-content:center" onclick="delPart('+p.id+')">🗑 Delete</button></div></div>';
+  }).join('');
+}
+
+function showTab(id){
+  ['dashboard','workorders','customers','inventory'].forEach(function(t){document.getElementById('tab-'+t).classList.add('hidden');});
+  document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.remove('active');});
+  document.getElementById('tab-'+id).classList.remove('hidden');
+  var m={dashboard:0,workorders:1,customers:2,inventory:3};
+  document.querySelectorAll('.nav-btn')[m[id]].classList.add('active');
+  if(id==='dashboard')renderDash();
+  if(id==='workorders')renderWO();
+  if(id==='customers')renderCusts();
+  if(id==='inventory')renderInv();
+}
+</script>
+</body>
+</html>
